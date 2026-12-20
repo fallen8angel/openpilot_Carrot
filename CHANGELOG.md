@@ -4,6 +4,18 @@
 
 ## 2026년 12월 20일
 
+### Jetson Parallax V4.1.0
+
+일반 Springbock과 NOO v8에서 [Parallax](docs/user/ko/cruise-gap.md)가 영상으로 움직임을 추정하고 좌우 사각지대 신호 이력을 읽습니다. 조향과 가감속이 달라질 수 있습니다. 당근웹의 모델 변경 창에 버전과 주의 사항을 표시합니다. V4.0.7과 혼용할 수 없어 콤마와 Jetson을 함께 업데이트해야 합니다.
+
+### Jetson 모델 변경과 영상 처리
+
+Jetson에 Springbock NOO v8이 실행 중일 때 콤마에서 같은 버전의 일반 Springbock과 Parallax를 요청하면 경로 보정 없이 일반 모델로 연결합니다. 측면 영상과 마이크 입력 준비 시간을 줄이고 지연 측정 항목을 추가했습니다. 설치 후에는 [모델 변경 안내](docs/user/ko/carrot-web.md)에 따라 정차 상태에서 콤마와 Jetson을 함께 업데이트하고 재시작하세요.
+
+### C3X 화면 색상 보정
+
+C3X에서 AGNOS 20.8-carrot-bt1 업데이트 후 화면 전체가 누렇게 보인다는 제보가 있었습니다. AGNOS의 색상 보정 성공 기록이 확인되면 당근 UI에서 같은 보정을 한 번 더 적용하지 않도록 변경했습니다. C3와 C4는 기존 방식을 유지합니다.
+
 ### Jetson용 Springbock NOO v8과 Parallax V4.0.7
 
 일반 Springbock과 NOO v8에서 Parallax가 참조하는 과거 영상 16장의 간격을 학습 조건에 맞춰 0.2초에서 0.4초로 수정했습니다. 같은 V4.0.7 표기에서도 조향과 가감속 예측이 달라질 수 있습니다. 이전 V4.0.7을 설치한 경우에도 콤마와 Jetson을 함께 업데이트하세요.
