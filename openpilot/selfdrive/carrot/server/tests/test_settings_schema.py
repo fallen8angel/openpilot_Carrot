@@ -44,14 +44,6 @@ def test_the_catalogue_is_readable_and_populated(params):
   assert all(isinstance(p.get("name"), str) and p["name"] for p in params)
 
 
-def test_parallax_horn_is_optional_display_only(params):
-  horn = next(item for item in params if item["name"] == "ParallaxHorn")
-  assert horn["egroup"] == "DISP" and (horn["min"], horn["max"], horn["default"]) == (0, 1, 0)
-  assert '{"ParallaxHorn", {PERSISTENT, BOOL, "0"}}' in PARAMS_KEYS_PATH.read_text(encoding="utf-8")
-  assert "ParallaxHorn" in next(group for cat in json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))["menu"]
-                                 for group in cat["groups"] if group["id"] == "DISP_SCREEN")["params"]
-
-
 def test_localized_setting_summaries_and_related_controls(params):
   by_name = {p["name"]: p for p in params}
   for name, item in by_name.items():
@@ -875,8 +867,10 @@ def test_carrot_cruise_mode(params):
   item = next(p for p in params if p['name'] == 'CarrotCruiseMode')
   assert (item['min'], item['default'], item['max'], item['unit']) == (0, 0, 3, 1)
   assert item['related'] == ['LfaButtonMode', 'CarrotCruiseDecel', 'CarrotCruiseAtcDecel']
-  assert '당크 레디' in item['descr'] and '부팅 시 꺼짐' in item['descr']
-  assert 'PX READY' in item['edescr'] and 'PX READY' in item['cdescr']
+  button = next(p for p in params if p['name'] == 'LfaButtonMode')
+  assert 'CarrotCruiseMode' in button['related']
+  assert '일반 크루즈는 별도' in item['descr'] and '일반 크루즈는 별도' in button['descr']
+  assert '부팅 시 꺼짐' in item['descr'] and '회색' in item['descr'] and '녹색' in item['descr']
   for key in ('descr', 'edescr', 'cdescr'):
     assert [line[:2] for line in item[key].splitlines()[1:5]] == ['0:', '1:', '2:', '3:']
-    assert 'Jetson' in item[key] and 'Parallax' in item[key]
+    assert 'Jetson' in item[key] and 'Parallax' in item[key] and 'Carrot' in item[key]

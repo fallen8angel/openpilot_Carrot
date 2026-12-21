@@ -362,13 +362,23 @@ A zero SCC acceleration request does not guarantee zero regeneration or braking.
 
 ### Carrot Cruise Mode (CarrotCruiseMode)
 
-While Carrot Cruise is active, 0 (default) keeps standard control. Mode 1 uses Parallax for acceleration, braking and stopping. Mode 2 also uses its steering curvature. Mode 3 starts off. With LFA button mode 2 selected, tap LFA to toggle PX READY. This does not engage cruise. With cruise engaged and suitable inputs, it assists with steering and speed during signal stops, straight departures, guided turns and forks. It only adds deceleration on approaches to curves or stopped vehicles. Curve assistance requires TurnSpeedControlMode 1 or 2.
+While Carrot Cruise is active, 0 (default) keeps standard control. Mode 1 uses Parallax for acceleration, braking and stopping. Mode 2 also uses its steering curvature. Mode 3 starts off on each boot. Set **LFA Button Mode to 2**, then tap and release LFA to arm automatic selection. Tap again to disarm.
+
+**Tapped LFA but nothing happened?** In mode 3, check the label above the speed on comma four.
+
+- **No label** — standby is off. Brake hold or soft hold can take priority. If the settings are correct, check whether the vehicle supports LFA button input.
+- **Gray Carrot** — standby is on. LFA does not engage cruise. Drive gear, regular cruise and CarrotPilot speed control are required. Factory cruise controlling speed on its own or a pressed pedal prevents activation.
+- **Green Carrot** — Parallax is contributing to control. It can assist at signal stops, on straight departures through intersections and near guided turns or forks. Curve and stopped-lead assistance only adds deceleration. Curve assistance requires TurnSpeedControlMode 1 or 2. The label returns to gray after the section.
 
 Select Springbock or Springbock NOO v8 and save mode 1, 2 or 3. Park, switch off the ignition and reboot both devices with internet access. A Jetson with boot updates prepares the signed runtime and model. Mode 0 disables Parallax. Standard Springbock returns to its regular runtime after both devices reboot. With v8 selected, navigation corrections remain available in mode 0. Parallax is unavailable on N16 Nav and eGPU.
 
-V4.1.3 trains on side views from the fleet stage and adds more driver takeovers. Update both devices together for the new horn prediction output. Existing driving settings carry over.
+NOO v8 prepares map inputs while the Jetson runs the base model. Supported comma devices also spend less time copying images and preparing USB transfers. No extra setting is required. Timing varies with device temperature and load.
 
-V4.1.3 uses the previous frame's model outputs and the sides of the wide camera image. The prediction head masks ego motion inputs, estimates motion from vision and reads blinker and blind spot histories. Input checks and control logic still use speed and curvature. The [upstream model card](https://github.com/commaai/openpilot/blob/3852f87377c944f8e1bab1f56464bd1103a13ead/openpilot/selfdrive/modeld/parallax/heads/model_card.json) reports slightly lower turning error in tests and a failure to stop for pedestrians in simulation. Watch for long waits for cross traffic and possible speed loss or lane drift on highways. Do not rely on pedestrian response. Modes 1–3 send available microphone features over USB to Jetson. Audio is optional. Parallax commands are withheld during warm-up and when inputs are invalid or results arrive late. Both devices require matching versions.
+[V4.2.0](https://github.com/commaai/openpilot/commit/82e30437743f90b730b86cbe04809aa29c5429b7) learns from more driver takeovers and reads prominent features in both forward and side images. For Springbock and NOO v8, park and switch off the ignition before updating the comma device and Jetson together. Settings stay saved. V4.1.3 horn predictions remain inactive.
+
+[Highway lane centering](https://github.com/commaai/openpilot/commit/a599a5bb21ae4132b524f4ac7d62031ce8c66c70) applies only when Parallax steering is eligible. Above 72 km/h, lane geometry and confidence gradually increase the correction up to 0.3 m/s² of additional lateral acceleration. It fades with a blinker and cannot build again for three seconds after cancellation. Lane changes and driver steering clear the correction. Mode 1 and deceleration-only sections never use it.
+
+The [upstream model card](https://github.com/commaai/openpilot/blob/82e30437743f90b730b86cbe04809aa29c5429b7/openpilot/selfdrive/modeld/parallax/heads/model_card.json) warns of highway lane drift and failure to stop for pedestrians. Modes 1–3 send available microphone features over USB to Jetson. Audio is optional. Parallax commands are withheld during warm-up and when inputs are invalid or results arrive late.
 
 Valid Parallax commands replace the Hyundai/Kia fixed deceleration settings below. Stronger braking and stop requests from the planner remain in effect. Keep this experiment off public roads pending validation.
 
