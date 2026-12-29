@@ -1,13 +1,10 @@
 //! Local HTTP origin and method checks.
-use std::{
-    convert::Infallible,
-    net::{IpAddr, SocketAddr},
-};
+use std::net::SocketAddr;
 
 use axum::{
     Extension,
-    extract::{ConnectInfo, FromRequestParts, Request, State},
-    http::{HeaderMap, HeaderValue, Method, StatusCode, request::Parts},
+    extract::{Request, State},
+    http::{HeaderMap, HeaderValue, Method, StatusCode},
     middleware::{self, Next},
     response::Response,
     routing::MethodRouter,
@@ -91,11 +88,15 @@ impl Access {
         }
     }
 
-    /// The page may talk to this server only, over HTTP and over its sockets.
+    /// The phone can reach the pinned HTTPS bridge even without device internet.
     pub(super) fn content_policy(&self, rest: &str) -> HeaderValue {
         let sockets = self.origin.replacen("http", "ws", 1);
-        HeaderValue::try_from(format!("{rest}; connect-src 'self' {sockets}"))
-            .expect("a listening address is plain text")
+        let mut policy = format!("{rest}; connect-src 'self' {sockets}");
+        #[cfg(unix)]
+        if crate::assistant::grants::local_origin(&self.origin) {
+            policy.push_str(" https://carrot-mcp.shind0.synology.me/bridge/");
+        }
+        HeaderValue::try_from(policy).expect("a listening address is plain text")
     }
 
     pub(super) fn guard(&self, policy: Policy, route: MethodRouter) -> MethodRouter {
@@ -143,28 +144,6 @@ impl Access {
             }
             _ => Err(ErrorCode::Forbidden),
         }
-    }
-}
-
-/// True only for a direct request from an address on the device's own network.
-/// A host that does not report its peers never qualifies.
-pub(super) struct LocalPeer(pub(super) bool);
-
-impl<S: Send + Sync> FromRequestParts<S> for LocalPeer {
-    type Rejection = Infallible;
-
-    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
-        let forwarded = ["forwarded", "x-forwarded-for"]
-            .iter()
-            .any(|name| parts.headers.contains_key(*name));
-        let near = parts
-            .extensions
-            .get::<ConnectInfo<SocketAddr>>()
-            .is_some_and(|ConnectInfo(peer)| match peer.ip().to_canonical() {
-                IpAddr::V4(ip) => ip.is_private() || ip.is_loopback() || ip.is_link_local(),
-                IpAddr::V6(_) => false,
-            });
-        Ok(Self(near && !forwarded))
     }
 }
 

@@ -45,16 +45,12 @@ mod pairing;
 mod preferences;
 mod recordings;
 mod recovery;
-mod research;
 use crate::dashcam::recordings::RecordingLibrary;
 #[cfg(target_os = "linux")]
 pub use crate::pairing::Pairing;
-#[cfg(target_os = "linux")]
-pub use crate::research::Research;
 use pairing::*;
 use recordings::*;
 use recovery::*;
-use research::*;
 mod road;
 mod settings;
 mod static_files;
@@ -397,7 +393,6 @@ routes!(
     post POWER_APPLY => apply_power: Maintenance,
     get RECOVERY_PUSH => recovery_push: Read,
     patch RECOVERY_PUSH => save_recovery_push: Maintenance,
-    post STEERING_SUMMARY => export_steering_summary: Maintenance,
     get BACKUP => download_backup: Read,
     get BACKUP_QR => get_backup_qr: Read,
     post BACKUP_PREVIEW => preview_backup: Maintenance,
@@ -495,7 +490,10 @@ pub struct HostSources {
     /// Opt into local role grants and classification using the existing daemon status directory.
     #[cfg(target_os = "linux")]
     pub assistant_runtime: Option<std::path::PathBuf>,
-    /// Opt in to command execution only with an isolated trial media root.
+    /// Only the device host supplies a checkout for the local CarrotAssist worker.
+    #[cfg(target_os = "linux")]
+    pub assistant_device: Option<std::path::PathBuf>,
+    /// Enable the command ledger and the backup directory.
     #[cfg(target_os = "linux")]
     pub assistant_media: Option<std::path::PathBuf>,
     pub network: Option<NetworkSource>,
@@ -510,8 +508,6 @@ pub struct HostSources {
     #[cfg(target_os = "linux")]
     pub obd: Option<Obd>,
     /// Runs the checkout's own exporter. Needs consent and an ignition that is off.
-    #[cfg(target_os = "linux")]
-    pub research: Option<Research>,
     #[cfg(target_os = "linux")]
     pub pairing: Option<Pairing>,
     pub guide: Option<carrot_platform::TrainingGuide>,
@@ -582,6 +578,9 @@ pub fn router_with_maintenance(
                 std::sync::Arc::new(crate::assistant::execution::Commands::new(
                     media,
                     jobs.clone(),
+                    sources
+                        .assistant_device
+                        .filter(|_| crate::assistant::grants::local_origin(&access.origin)),
                 ))
             });
     }
@@ -605,7 +604,6 @@ pub fn router_with_maintenance(
             .terminal
             .map(|terminal| TerminalHost::new(terminal, sources.remote));
         source.obd = sources.obd;
-        source.research = sources.research.map(std::sync::Arc::new);
         source.pairing = sources.pairing.map(std::sync::Arc::new);
     }
     source.system = sources.system;
